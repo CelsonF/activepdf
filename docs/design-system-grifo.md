@@ -152,31 +152,19 @@ Body defaults: `font-feature-settings: "ss01", "cv11"` on `body`.
 
 ## 5. Core Components
 
-### Logo (reused on every page)
-```tsx
-<Link to="/" className="flex items-center gap-2.5">
-  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-    <Highlighter className="h-5 w-5" />
-  </span>
-  <span className="relative text-lg font-bold tracking-tight">
-    <span className="relative z-10 px-1 text-highlight-mark">Grifo</span>
-  </span>
-</Link>
-```
+### Logo, header and footer
+`BrandLogo` (`src/components/brand-logo.tsx`), `SiteHeader` and `SiteFooter` are
+shared by the landing and the blog; the editor has its own `EditorHeader`. Don't
+rebuild the logo by hand.
 
-### Primary CTA (crimson filled)
+### CTAs
+The two official shapes are `Button` variants (`src/components/ui/button.tsx`):
 ```tsx
-<Link to="/tool" className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-transform hover:scale-[1.02]">
-  <Upload className="h-5 w-5" /> Enviar um PDF agora
-</Link>
+<Button size="lg">...</Button>                    {/* crimson filled */}
+<Button size="lg" variant="outline">...</Button>  {/* ink-bordered on surface */}
 ```
-
-### Secondary CTA (ink-bordered on surface)
-```tsx
-<Link to="/dashboard" className="inline-flex items-center gap-2 rounded-xl border-2 border-ink bg-surface px-6 py-3.5 text-base font-semibold text-ink transition-transform hover:scale-[1.02]">
-  Abrir o editor <ArrowRight className="h-4 w-4" />
-</Link>
-```
+`PdfPickerButton` opens the file picker and `EditorLink` goes to the editor in the
+page's language.
 
 ### Card
 ```tsx
@@ -184,10 +172,13 @@ Body defaults: `font-feature-settings: "ss01", "cv11"` on `body`.
 ```
 
 ### Eyebrow + section title
-```tsx
-<p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Como funciona</p>
-<h2 className="font-display mt-3 text-4xl md:text-5xl text-ink">Três passos. Zero atrito.</h2>
-```
+Use `SectionHeading` (`src/components/landing/section-heading.tsx`). For an eyebrow
+on its own there is the `eyebrow` utility, and `page-gutter` gives the header,
+every section and the footer the same width and side margins.
+
+### 404 and error screens
+`StatusScreen` (`src/components/status-screen.tsx`) inside the app;
+`renderErrorPage` (`src/lib/error-page.ts`) when the server itself fails.
 
 ### Skeleton (loading state — used everywhere instead of spinners)
 `src/components/ui/skeleton.tsx`:

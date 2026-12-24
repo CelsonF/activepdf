@@ -13,11 +13,30 @@ export const LOCALE_FULL_LABEL: Record<Locale, string> = {
   es: "Español",
 };
 
+export const LANGUAGE_WORD: Record<Locale, string> = {
+  pt: "Idioma",
+  en: "Language",
+  es: "Idioma",
+};
+
+/** Value of the page's `lang` attribute. */
+export const HTML_LANG: Record<Locale, string> = {
+  pt: "pt-BR",
+  en: "en",
+  es: "es",
+};
+
 export const BASE_URL = "https://www.grifo-pdf.com";
 
 /** Build URL prefix for a locale (PT = no prefix). */
 export function localePrefix(locale: Locale): string {
   return locale === "pt" ? "" : `/${locale}`;
+}
+
+/** Locale of a URL path, by its prefix (`/en/...`). Anything else is Portuguese. */
+export function localeFromPath(pathname: string): Locale {
+  const [, prefix] = pathname.split("/");
+  return LOCALES.find((locale) => locale === prefix) ?? "pt";
 }
 
 export function localePath(locale: Locale, path: "/" | "/dashboard" | "/tool"): string {
@@ -50,7 +69,14 @@ export interface HeroBlank {
 
 export interface Dict {
   // Landing
-  nav: { features: string; dashboard: string; editor: string; openEditor: string };
+  nav: {
+    features: string;
+    dashboard: string;
+    editor: string;
+    openEditor: string;
+    /** Title of the guide, only where it exists (Portuguese). */
+    guide?: string;
+  };
   hero: {
     eyebrow: string;
     titleLine1: string;
@@ -93,10 +119,16 @@ export interface Dict {
   finalCta: {
     heading: string;
     sub: string;
-    primary: string;
-    secondary: string;
+    openEditor: string;
   };
   footer: string;
+  // Pages that could not be shown
+  status: {
+    notFound: { eyebrow: string; title: string; desc: string };
+    failed: { eyebrow: string; title: string; desc: string };
+    retry: string;
+    home: string;
+  };
   // Dashboard
   dashboard: {
     menu: { overview: string; classes: string; ranking: string; skillMap: string; courses: string; certificates: string; messages: string; settings: string };
@@ -121,7 +153,7 @@ export interface Dict {
 }
 
 const pt: Dict = {
-  nav: { features: "Recursos", dashboard: "Dashboard", editor: "Editor", openEditor: "Abrir editor" },
+  nav: { features: "Recursos", dashboard: "Dashboard", editor: "Editor", openEditor: "Abrir editor", guide: "Como criar apostilas interativas" },
   hero: {
     eyebrow: "Grifo — o editor é a capa · Solte um PDF nesta página",
     titleLine1: "Qualquer PDF vira",
@@ -213,7 +245,7 @@ const pt: Dict = {
     rows: [
       { feature: "Upload do arquivo pro servidor", grifo: "Nunca", others: "Sempre" },
       { feature: "Funciona offline depois de carregar", grifo: "Sim", others: "Não" },
-      { feature: "Criar campos preenchíveis sobre a página", grifo: "Direto, com snap", others: "Wizard pago" },
+      { feature: "Criar campos preenchíveis sobre a página", grifo: "Direto na página", others: "Wizard pago" },
       { feature: "Exporta PDF final preenchido", grifo: "Grátis e ilimitado", others: "Marca d'água ou paywall" },
       { feature: "Precisa criar conta", grifo: "Não", others: "Sim, com cartão depois" },
     ],
@@ -233,10 +265,23 @@ const pt: Dict = {
   finalCta: {
     heading: "Solta um PDF aqui e veja a diferença.",
     sub: "Em menos de dois segundos você vai entender por que professor, advogado e RH tão migrando.",
-    primary: "Abrir o editor",
-    secondary: "Ver o painel",
+    openEditor: "Abrir o editor",
   },
   footer: "Feito no navegador.",
+  status: {
+    notFound: {
+      eyebrow: "Página não encontrada",
+      title: "Esta página está em branco.",
+      desc: "O endereço pode ter mudado ou ter um erro de digitação.",
+    },
+    failed: {
+      eyebrow: "Erro ao abrir",
+      title: "Esta página não carregou.",
+      desc: "O problema foi do nosso lado. Tente de novo ou volte ao início.",
+    },
+    retry: "Tentar de novo",
+    home: "Voltar ao início",
+  },
   dashboard: {
     menu: { overview: "Visão geral", classes: "Aulas", ranking: "Ranking", skillMap: "Mapa de habilidades", courses: "Cursos", certificates: "Certificados", messages: "Mensagens", settings: "Configurações" },
     upgrade: { title: "Vire Premium", desc: "Desbloqueie exportações ilimitadas e turmas colaborativas.", cta: "Fazer upgrade" },
@@ -351,7 +396,7 @@ const en: Dict = {
     rows: [
       { feature: "Upload file to a server", grifo: "Never", others: "Always" },
       { feature: "Works offline after first load", grifo: "Yes", others: "No" },
-      { feature: "Create fillable fields on the page", grifo: "Direct, with snap", others: "Paid wizard" },
+      { feature: "Create fillable fields on the page", grifo: "Right on the page", others: "Paid wizard" },
       { feature: "Export the filled PDF", grifo: "Free and unlimited", others: "Watermark or paywall" },
       { feature: "Account required", grifo: "No", others: "Yes, card later" },
     ],
@@ -371,10 +416,23 @@ const en: Dict = {
   finalCta: {
     heading: "Drop a PDF here and feel the difference.",
     sub: "In under two seconds you will see why teachers, lawyers and HR teams are switching.",
-    primary: "Open the editor",
-    secondary: "See the dashboard",
+    openEditor: "Open the editor",
   },
   footer: "Built in the browser.",
+  status: {
+    notFound: {
+      eyebrow: "Page not found",
+      title: "This page is blank.",
+      desc: "The address may have changed or have a typo.",
+    },
+    failed: {
+      eyebrow: "Loading error",
+      title: "This page didn't load.",
+      desc: "The problem is on our side. Try again or go back to the home page.",
+    },
+    retry: "Try again",
+    home: "Back to home",
+  },
   dashboard: {
     menu: { overview: "Overview", classes: "Classes", ranking: "Ranking", skillMap: "Skill map", courses: "Courses", certificates: "Certificates", messages: "Messages", settings: "Settings" },
     upgrade: { title: "Go Premium", desc: "Unlock unlimited exports and collaborative classes.", cta: "Upgrade" },
@@ -489,7 +547,7 @@ const es: Dict = {
     rows: [
       { feature: "Subir el archivo a un servidor", grifo: "Nunca", others: "Siempre" },
       { feature: "Funciona offline tras la primera carga", grifo: "Sí", others: "No" },
-      { feature: "Crear campos rellenables sobre la página", grifo: "Directo, con snap", others: "Asistente de pago" },
+      { feature: "Crear campos rellenables sobre la página", grifo: "Directo en la página", others: "Asistente de pago" },
       { feature: "Exportar el PDF rellenado", grifo: "Gratis e ilimitado", others: "Marca de agua o muro de pago" },
       { feature: "Requiere cuenta", grifo: "No", others: "Sí, tarjeta después" },
     ],
@@ -509,10 +567,23 @@ const es: Dict = {
   finalCta: {
     heading: "Suelta un PDF aquí y nota la diferencia.",
     sub: "En menos de dos segundos verás por qué profes, abogados y RR. HH. se están pasando.",
-    primary: "Abrir el editor",
-    secondary: "Ver el panel",
+    openEditor: "Abrir el editor",
   },
   footer: "Hecho en el navegador.",
+  status: {
+    notFound: {
+      eyebrow: "Página no encontrada",
+      title: "Esta página está en blanco.",
+      desc: "La dirección puede haber cambiado o tener un error.",
+    },
+    failed: {
+      eyebrow: "Error al abrir",
+      title: "Esta página no cargó.",
+      desc: "El problema es nuestro. Inténtalo de nuevo o vuelve al inicio.",
+    },
+    retry: "Intentar de nuevo",
+    home: "Volver al inicio",
+  },
   dashboard: {
     menu: { overview: "Resumen", classes: "Clases", ranking: "Ranking", skillMap: "Mapa de habilidades", courses: "Cursos", certificates: "Certificados", messages: "Mensajes", settings: "Ajustes" },
     upgrade: { title: "Hazte Premium", desc: "Desbloquea exportaciones ilimitadas y clases colaborativas.", cta: "Mejorar" },
