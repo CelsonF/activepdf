@@ -6,9 +6,13 @@ import { FieldList } from "@/components/tool/field-list";
 import { ShortcutHints } from "@/components/tool/shortcut-hints";
 import { ViewerToolbar } from "@/components/tool/viewer-toolbar";
 import { clampScale } from "@/components/tool/zoom";
+import { Toaster } from "@/components/ui/sonner";
 import { useEditorShortcuts } from "@/hooks/use-editor-shortcuts";
 import { usePdfDrop } from "@/hooks/use-pdf-drop";
+import { usePdfExport } from "@/hooks/use-pdf-export";
 import { BASE_URL } from "@/lib/i18n";
+import { hasNoteText } from "@/lib/pdf-export/notes-html";
+import type { Field, FieldType } from "@/lib/pdf-export/types";
 import { cn } from "@/lib/utils";
 import { ogImageMeta, ogImageUrl } from "@/lib/route-heads";
 import {
@@ -70,22 +74,6 @@ export const Route = createFileRoute("/tool")({
   ssr: false,
   component: ToolPage,
 });
-
-type FieldType = "text" | "checkbox" | "date" | "number";
-
-type Field = {
-  id: string;
-  page: number;
-  type: FieldType;
-  // normalized 0..1 coords relative to the rendered page
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  label: string;
-  value: string;
-  fontSize: number;
-};
 
 type SavedDoc = {
   name: string;
@@ -406,257 +394,17 @@ function ToolPage() {
     onSave: saveDoc,
   });
 
-  // Export a page range as PDF with values flattened
-  const exportPdfRange = async (startRaw: number, endRaw: number) => {
-    if (!pdfBytes || !numPages) return;
-    const start = Math.max(1, Math.min(numPages, Math.floor(startRaw)));
-    const end = Math.max(start, Math.min(numPages, Math.floor(endRaw)));
-    const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
-    const src = await PDFDocument.load(pdfBytes.slice(0));
-    const out = await PDFDocument.create();
-    const indices: number[] = [];
-    for (let i = start; i <= end; i++) indices.push(i - 1);
-    const copied = await out.copyPages(src, indices);
-    copied.forEach((p) => out.addPage(p));
-    const font = await out.embedFont(StandardFonts.Helvetica);
-    const pages = out.getPages();
-    for (const fd of fields) {
-      if (fd.page < start || fd.page > end) continue;
-      const p = pages[fd.page - start];
-      if (!p) continue;
-      const { width: pw, height: ph } = p.getSize();
-      const x = fd.x * pw;
-      const y = ph - (fd.y + fd.h) * ph;
-      const w = fd.w * pw;
-      const h = fd.h * ph;
-      p.drawRectangle({
-        x,
-        y,
-        width: w,
-        height: h,
-        borderColor: rgb(0.33, 0.45, 0.92),
-        borderWidth: 0.8,
-      });
-      if (fd.type === "checkbox") {
-        if (fd.value === "true" || fd.value === "1") {
-          p.drawText("X", {
-            x: x + w * 0.2,
-            y: y + h * 0.2,
-            size: Math.min(h, w) * 0.7,
-            font,
-            color: rgb(0.1, 0.1, 0.15),
-          });
-        }
-      } else if (fd.value) {
-        const size = Math.max(8, Math.min(h * 0.6, fd.fontSize ?? 14));
-        p.drawText(fd.value, {
-          x: x + 2,
-          y: y + h * 0.25,
-          size,
-          font,
-          color: rgb(0.05, 0.08, 0.2),
-          maxWidth: w - 4,
-        });
-      }
-    }
-    const bytes = await out.save();
-    downloadBlob(
-      new Blob([bytes as BlobPart], { type: "application/pdf" }),
-      `${pdfName.replace(/\.pdf$/i, "")}-paginas-${start}-${end}.pdf`,
-    );
-  };
-
-  // Export PDF with fields flattened as text
-  const exportPdf = async () => {
-    if (!pdfBytes) return;
-    const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
-    const doc = await PDFDocument.load(pdfBytes.slice(0));
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    const pages = doc.getPages();
-    for (const fd of fields) {
-      const p = pages[fd.page - 1];
-      if (!p) continue;
-      const { width: pw, height: ph } = p.getSize();
-      const x = fd.x * pw;
-      const y = ph - (fd.y + fd.h) * ph;
-      const w = fd.w * pw;
-      const h = fd.h * ph;
-      // Border for field
-      p.drawRectangle({
-        x,
-        y,
-        width: w,
-        height: h,
-        borderColor: rgb(0.33, 0.45, 0.92),
-        borderWidth: 0.8,
-      });
-      if (fd.type === "checkbox") {
-        if (fd.value === "true" || fd.value === "1") {
-          p.drawText("X", {
-            x: x + w * 0.2,
-            y: y + h * 0.2,
-            size: Math.min(h, w) * 0.7,
-            font,
-            color: rgb(0.1, 0.1, 0.15),
-          });
-        }
-      } else if (fd.value) {
-        const size = Math.max(8, Math.min(h * 0.6, fd.fontSize ?? 14));
-        p.drawText(fd.value, {
-          x: x + 2,
-          y: y + h * 0.25,
-          size,
-          font,
-          color: rgb(0.05, 0.08, 0.2),
-          maxWidth: w - 4,
-        });
-      }
-    }
-    const bytes = await doc.save();
-    downloadBlob(
-      new Blob([bytes as BlobPart], { type: "application/pdf" }),
-      `${pdfName.replace(/\.pdf$/i, "")}-preenchido.pdf`,
-    );
-  };
-
-  // Export PDF with empty fields (template)
-  const exportPdfTemplate = async () => {
-    if (!pdfBytes) return;
-    const { PDFDocument, StandardFonts, TextAlignment, rgb, PDFName } = await import("pdf-lib");
-    const doc = await PDFDocument.load(pdfBytes.slice(0));
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    const pages = doc.getPages();
-    const form = doc.getForm();
-    const usedNames = new Set<string>();
-    type PdfNameObject = ReturnType<typeof PDFName.of>;
-    const clearWidgetChrome = (field: {
-      acroField: {
-        getWidgets: () => Array<{
-          dict: { set: (key: PdfNameObject, value: PdfNameObject) => void };
-          getAppearanceCharacteristics?: () =>
-            | { dict: { delete: (key: PdfNameObject) => void } }
-            | undefined;
-        }>;
-      };
-    }) => {
-      for (const widget of field.acroField.getWidgets()) {
-        widget.dict.set(PDFName.of("H"), PDFName.of("N"));
-        widget.getAppearanceCharacteristics?.()?.dict.delete(PDFName.of("BG"));
-      }
-    };
-    const makeName = (base: string, idx: number) => {
-      const clean = (base || "campo").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
-      let name = `${clean}_${idx}`;
-      let i = 1;
-      while (usedNames.has(name)) {
-        name = `${clean}_${idx}_${i++}`;
-      }
-      usedNames.add(name);
-      return name;
-    };
-    fields.forEach((fd, idx) => {
-      const p = pages[fd.page - 1];
-      if (!p) return;
-      const { width: pw, height: ph } = p.getSize();
-      const x = fd.x * pw;
-      const y = ph - (fd.y + fd.h) * ph;
-      const w = fd.w * pw;
-      const h = fd.h * ph;
-      const name = makeName(fd.label, idx);
-      try {
-        if (fd.type === "checkbox") {
-          const cb = form.createCheckBox(name);
-          cb.addToPage(p, {
-            x,
-            y,
-            width: w,
-            height: h,
-            textColor: rgb(0, 0, 0),
-            backgroundColor: undefined,
-            borderColor: rgb(0.33, 0.45, 0.92),
-            borderWidth: 0.8,
-          });
-          clearWidgetChrome(cb);
-        } else {
-          const tf = form.createTextField(name);
-          tf.setAlignment(TextAlignment.Left);
-          tf.addToPage(p, {
-            x,
-            y,
-            width: w,
-            height: h,
-            textColor: rgb(0, 0, 0),
-            backgroundColor: undefined,
-            borderColor: rgb(0.33, 0.45, 0.92),
-            borderWidth: 0.8,
-            font,
-          });
-          tf.setFontSize(fd.fontSize ?? 11);
-          tf.updateAppearances(font);
-          clearWidgetChrome(tf);
-        }
-      } catch {
-        // fallback: draw a rectangle if field creation fails
-        p.drawRectangle({
-          x,
-          y,
-          width: w,
-          height: h,
-          borderColor: rgb(0.33, 0.45, 0.92),
-          borderWidth: 0.8,
-        });
-      }
-    });
-    form.acroForm.dict.delete(PDFName.of("NeedAppearances"));
-    const bytes = await doc.save({ updateFieldAppearances: false });
-    downloadBlob(
-      new Blob([bytes as BlobPart], { type: "application/pdf" }),
-      `${pdfName.replace(/\.pdf$/i, "")}-campos.pdf`,
-    );
-  };
-
-  // Export current page as PNG
-  const exportPageImage = async () => {
-    if (!canvasRef.current || !overlayRef.current) return;
-    const base = canvasRef.current;
-    const out = document.createElement("canvas");
-    out.width = base.width;
-    out.height = base.height;
-    const ctx = out.getContext("2d")!;
-    ctx.drawImage(base, 0, 0);
-    // Canvas is rendered at devicePixelRatio; scale field font sizes to match.
-    const ratio = base.width / (pageSizeRef.current.w || base.width);
-    // Draw fields
-    ctx.textBaseline = "middle";
-    for (const fd of fields.filter((f) => f.page === page)) {
-      const x = fd.x * base.width;
-      const y = fd.y * base.height;
-      const w = fd.w * base.width;
-      const h = fd.h * base.height;
-      ctx.strokeStyle = "rgba(64,90,210,0.9)";
-      ctx.lineWidth = ratio;
-      ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = "#101427";
-      if (fd.type === "checkbox") {
-        if (fd.value === "true" || fd.value === "1") {
-          ctx.font = `${14 * ratio}px Inter, sans-serif`;
-          ctx.fillText("✓", x + w * 0.2, y + h / 2);
-        }
-      } else if (fd.value) {
-        ctx.font = `${(fd.fontSize ?? 14) * ratio}px Inter, sans-serif`;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x + 2 * ratio, y, w - 4 * ratio, h);
-        ctx.clip();
-        ctx.fillText(fd.value, x + 4 * ratio, y + h / 2);
-        ctx.restore();
-      }
-    }
-    out.toBlob((blob) => {
-      if (!blob) return;
-      downloadBlob(blob, `${pdfName.replace(/\.pdf$/i, "")}-pagina-${page}.png`);
-    }, "image/png");
-  };
+  const pdfExport = usePdfExport({
+    pdfBytes,
+    pdfName,
+    numPages,
+    page,
+    fields,
+    notes,
+    canvasRef,
+    pageSizeRef,
+    labels: t,
+  });
 
   const pageFields = fields.filter((f) => f.page === page);
   const selected = fields.find((f) => f.id === selectedId) ?? null;
@@ -665,6 +413,7 @@ function ToolPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-muted text-ink lg:h-screen">
+      <Toaster position="bottom-center" />
       {/* Topbar */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-ink/10 bg-card px-3 py-2 sm:px-5 lg:h-16 lg:flex-nowrap lg:py-0">
         <div className="flex min-w-0 items-center gap-3">
@@ -763,12 +512,15 @@ function ToolPage() {
             </span>
           </button>
           <ExportMenu
+            // Outro PDF recomeça com as opções padrão.
+            key={pdfName}
             disabled={!pdfBytes}
             numPages={numPages}
-            onExportFilled={() => void exportPdf()}
-            onExportTemplate={() => void exportPdfTemplate()}
-            onExportPng={() => void exportPageImage()}
-            onExportRange={(start, end) => void exportPdfRange(start, end)}
+            hasNotes={Object.values(notes).some(hasNoteText)}
+            onExportFilled={(options) => void pdfExport.exportFilled(options)}
+            onExportTemplate={(options) => void pdfExport.exportTemplate(options)}
+            onExportPng={() => void pdfExport.exportPagePng()}
+            onExportRange={(start, end, options) => void pdfExport.exportRange(start, end, options)}
             labels={t}
           />
         </div>
@@ -1383,15 +1135,4 @@ function DropOverlay({ label }: { label: string }) {
       </div>
     </div>
   );
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

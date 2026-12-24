@@ -24,6 +24,11 @@ export interface ToolDict {
   pageEnd: string;
   to: string;
   exportBtn: string;
+  includeNotes: string;
+  notesTitle: string;
+  exportFailed: string;
+  exportRetry: string;
+  exportProtected: string;
   export: string;
   changePdf: string;
   dropHere: string;
@@ -91,6 +96,12 @@ const pt: ToolDict = {
   pageEnd: "Página final",
   to: "até",
   exportBtn: "Exportar",
+  includeNotes: "Incluir anotações no PDF",
+  notesTitle: "Anotações",
+  exportFailed: "Não foi possível exportar",
+  exportRetry: "Tente exportar de novo.",
+  exportProtected:
+    "Este PDF é protegido contra edição. Você ainda pode exportar cada página como PNG.",
   export: "Exportar",
   changePdf: "Trocar PDF",
   dropHere: "Solte o PDF para abrir",
@@ -159,6 +170,11 @@ const en: ToolDict = {
   pageEnd: "End page",
   to: "to",
   exportBtn: "Export",
+  includeNotes: "Include notes in the PDF",
+  notesTitle: "Notes",
+  exportFailed: "Could not export",
+  exportRetry: "Please try exporting again.",
+  exportProtected: "This PDF is protected against editing. You can still export each page as PNG.",
   export: "Export",
   changePdf: "Change PDF",
   dropHere: "Drop the PDF to open it",
@@ -226,6 +242,12 @@ const es: ToolDict = {
   pageEnd: "Página final",
   to: "a",
   exportBtn: "Exportar",
+  includeNotes: "Incluir notas en el PDF",
+  notesTitle: "Notas",
+  exportFailed: "No se pudo exportar",
+  exportRetry: "Intenta exportar de nuevo.",
+  exportProtected:
+    "Este PDF está protegido contra edición. Aún puedes exportar cada página como PNG.",
   export: "Exportar",
   changePdf: "Cambiar PDF",
   dropHere: "Suelta el PDF para abrirlo",

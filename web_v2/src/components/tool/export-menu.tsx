@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Download, FileImage, FileText, SquarePen } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { ExportOptions } from "@/hooks/use-pdf-export";
 import type { ToolDict } from "@/lib/tool-i18n";
 
 type Labels = Pick<
@@ -16,24 +18,29 @@ type Labels = Pick<
   | "pageEnd"
   | "to"
   | "exportBtn"
+  | "includeNotes"
 >;
 
 interface Props {
   disabled: boolean;
   numPages: number;
-  onExportFilled: () => void;
-  onExportTemplate: () => void;
+  hasNotes: boolean;
+  onExportFilled: (options: ExportOptions) => void;
+  onExportTemplate: (options: ExportOptions) => void;
   onExportPng: () => void;
-  onExportRange: (start: number, end: number) => void;
+  onExportRange: (start: number, end: number, options: ExportOptions) => void;
   labels: Labels;
 }
 
 /** CTA carmim de exportação com as opções em popover (Radix cuida de foco, Esc e clique fora). */
 export function ExportMenu(props: Props) {
-  const { disabled, numPages, labels } = props;
+  const { disabled, numPages, hasNotes, labels } = props;
   const [open, setOpen] = useState(false);
   const [rangeStart, setRangeStart] = useState("1");
   const [rangeEnd, setRangeEnd] = useState("1");
+  // Começa desmarcado: anotação é pessoal e não deve ir junto sem a pessoa pedir.
+  const [notesChecked, setNotesChecked] = useState(false);
+  const options: ExportOptions = { includeNotes: hasNotes && notesChecked };
 
   useEffect(() => {
     setRangeStart("1");
@@ -67,12 +74,12 @@ export function ExportMenu(props: Props) {
         <MenuItem
           icon={FileText}
           label={labels.exportFilled}
-          onClick={() => run(props.onExportFilled)}
+          onClick={() => run(() => props.onExportFilled(options))}
         />
         <MenuItem
           icon={SquarePen}
           label={labels.exportTemplate}
-          onClick={() => run(props.onExportTemplate)}
+          onClick={() => run(() => props.onExportTemplate(options))}
         />
         <MenuItem
           icon={FileImage}
@@ -104,7 +111,9 @@ export function ExportMenu(props: Props) {
             <button
               type="button"
               onClick={() =>
-                run(() => props.onExportRange(Number(rangeStart) || 1, Number(rangeEnd) || 1))
+                run(() =>
+                  props.onExportRange(Number(rangeStart) || 1, Number(rangeEnd) || 1, options),
+                )
               }
               className="ml-auto inline-flex min-h-8 items-center rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground transition-transform hover:scale-[1.02]"
             >
@@ -112,6 +121,19 @@ export function ExportMenu(props: Props) {
             </button>
           </div>
         </div>
+        {hasNotes && (
+          <>
+            <div className="my-1 h-px bg-border" role="separator" />
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink hover:bg-secondary">
+              <Checkbox
+                className="rounded-[4px]"
+                checked={notesChecked}
+                onCheckedChange={(checked) => setNotesChecked(checked === true)}
+              />
+              {labels.includeNotes}
+            </label>
+          </>
+        )}
       </PopoverContent>
     </Popover>
   );
