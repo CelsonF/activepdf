@@ -26,6 +26,28 @@ export function localePath(locale: Locale, path: "/" | "/dashboard" | "/tool"): 
   return `${prefix}${path}`;
 }
 
+/** One worksheet of the landing hero animation. */
+export interface HeroSheet {
+  layout: "sentence" | "figure" | "form";
+  tag: string;
+  title: string;
+  /** The sentence the highlighter goes over. */
+  key: string;
+  prompt: string;
+  blanks: readonly [HeroBlank, HeroBlank];
+  /** Width and height labels, for the "figure" layout. */
+  figure?: readonly [string, string];
+  question: string;
+  options: readonly [string, string];
+  correct: 0 | 1;
+}
+
+export interface HeroBlank {
+  before: string;
+  answer: string;
+  after: string;
+}
+
 export interface Dict {
   // Landing
   nav: { features: string; dashboard: string; editor: string; openEditor: string };
@@ -38,6 +60,9 @@ export interface Dict {
     ctaPrimary: string;
     ctaSecondary: string;
     bullets: string[];
+    pauseAnimation: string;
+    playAnimation: string;
+    sheets: readonly HeroSheet[];
   };
   features: {
     eyebrow: string;
@@ -106,6 +131,53 @@ const pt: Dict = {
     ctaPrimary: "Enviar um PDF agora",
     ctaSecondary: "Abrir o editor",
     bullets: ["Sem cadastro", "Nada sai do seu navegador", "Conforme a LGPD"],
+    pauseAnimation: "Pausar animação",
+    playAnimation: "Continuar animação",
+    sheets: [
+      {
+        layout: "sentence",
+        tag: "Apostila · Inglês",
+        title: "Simple present",
+        key: "Use o simple present para falar de hábitos e rotinas.",
+        prompt: "Complete com o verbo no presente.",
+        blanks: [
+          { before: "She", answer: "drinks", after: "coffee every day." },
+          { before: "They", answer: "go", after: "to school by bus." },
+        ],
+        question: "Qual frase está correta?",
+        options: ["He don't like it.", "He doesn't like it."],
+        correct: 1,
+      },
+      {
+        layout: "figure",
+        tag: "Prova · Matemática",
+        title: "Área e perímetro",
+        key: "Um terreno retangular mede 8 m por 5 m.",
+        prompt: "Calcule e responda.",
+        figure: ["8 m", "5 m"],
+        blanks: [
+          { before: "Área:", answer: "40", after: "m²" },
+          { before: "Perímetro:", answer: "26", after: "m" },
+        ],
+        question: "Se um lado dobrar, a área dobra?",
+        options: ["Sim", "Não"],
+        correct: 0,
+      },
+      {
+        layout: "form",
+        tag: "Formulário · Escola",
+        title: "Ficha de matrícula",
+        key: "Entregue na secretaria até sexta-feira.",
+        prompt: "Dados do aluno",
+        blanks: [
+          { before: "Nome completo", answer: "Marina Lopes", after: "" },
+          { before: "Data de nascimento", answer: "14/03/2014", after: "" },
+        ],
+        question: "Turno",
+        options: ["Manhã", "Tarde"],
+        correct: 0,
+      },
+    ],
   },
   features: {
     eyebrow: "Como funciona",
@@ -192,6 +264,53 @@ const en: Dict = {
     ctaPrimary: "Upload a PDF now",
     ctaSecondary: "Open the editor",
     bullets: ["No sign-up", "Nothing leaves your browser", "GDPR-friendly"],
+    pauseAnimation: "Pause animation",
+    playAnimation: "Resume animation",
+    sheets: [
+      {
+        layout: "sentence",
+        tag: "Workbook · Grammar",
+        title: "Simple present",
+        key: "Use the simple present to talk about habits and routines.",
+        prompt: "Complete with the verb in the present.",
+        blanks: [
+          { before: "She", answer: "drinks", after: "coffee every day." },
+          { before: "They", answer: "go", after: "to school by bus." },
+        ],
+        question: "Which sentence is correct?",
+        options: ["He don't like it.", "He doesn't like it."],
+        correct: 1,
+      },
+      {
+        layout: "figure",
+        tag: "Test · Math",
+        title: "Area and perimeter",
+        key: "A rectangular garden is 8 m by 5 m.",
+        prompt: "Work it out.",
+        figure: ["8 m", "5 m"],
+        blanks: [
+          { before: "Area:", answer: "40", after: "m²" },
+          { before: "Perimeter:", answer: "26", after: "m" },
+        ],
+        question: "If one side doubles, does the area double?",
+        options: ["Yes", "No"],
+        correct: 0,
+      },
+      {
+        layout: "form",
+        tag: "Form · School",
+        title: "Enrollment form",
+        key: "Hand it in at the office by Friday.",
+        prompt: "Student details",
+        blanks: [
+          { before: "Full name", answer: "Marina Lopes", after: "" },
+          { before: "Date of birth", answer: "03/14/2014", after: "" },
+        ],
+        question: "Shift",
+        options: ["Morning", "Afternoon"],
+        correct: 0,
+      },
+    ],
   },
   features: {
     eyebrow: "How it works",
@@ -278,6 +397,53 @@ const es: Dict = {
     ctaPrimary: "Subir un PDF ahora",
     ctaSecondary: "Abrir el editor",
     bullets: ["Sin registro", "Nada sale de tu navegador", "Cumple con el RGPD"],
+    pauseAnimation: "Pausar animación",
+    playAnimation: "Continuar animación",
+    sheets: [
+      {
+        layout: "sentence",
+        tag: "Cuaderno · Inglés",
+        title: "Simple present",
+        key: "Usa el simple present para hablar de hábitos y rutinas.",
+        prompt: "Completa con el verbo en presente.",
+        blanks: [
+          { before: "She", answer: "drinks", after: "coffee every day." },
+          { before: "They", answer: "go", after: "to school by bus." },
+        ],
+        question: "¿Qué frase es correcta?",
+        options: ["He don't like it.", "He doesn't like it."],
+        correct: 1,
+      },
+      {
+        layout: "figure",
+        tag: "Examen · Matemáticas",
+        title: "Área y perímetro",
+        key: "Un terreno rectangular mide 8 m por 5 m.",
+        prompt: "Calcula y responde.",
+        figure: ["8 m", "5 m"],
+        blanks: [
+          { before: "Área:", answer: "40", after: "m²" },
+          { before: "Perímetro:", answer: "26", after: "m" },
+        ],
+        question: "Si un lado se duplica, ¿se duplica el área?",
+        options: ["Sí", "No"],
+        correct: 0,
+      },
+      {
+        layout: "form",
+        tag: "Formulario · Escuela",
+        title: "Ficha de matrícula",
+        key: "Entrégala en secretaría antes del viernes.",
+        prompt: "Datos del alumno",
+        blanks: [
+          { before: "Nombre completo", answer: "Marina López", after: "" },
+          { before: "Fecha de nacimiento", answer: "14/03/2014", after: "" },
+        ],
+        question: "Turno",
+        options: ["Mañana", "Tarde"],
+        correct: 0,
+      },
+    ],
   },
   features: {
     eyebrow: "Cómo funciona",
