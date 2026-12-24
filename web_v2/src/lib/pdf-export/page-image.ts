@@ -4,7 +4,7 @@ import type { Field } from "./types.ts";
 interface Options {
   /** Canvas já renderizado da página (em devicePixelRatio). */
   canvas: HTMLCanvasElement;
-  /** Largura da página em pixels de layout. */
+  /** Largura da página com zoom de 100%, a medida em que a fonte dos campos é definida. */
   layoutWidth: number;
   fields: readonly Field[];
 }
@@ -17,7 +17,7 @@ export function buildPageImage({ canvas, layoutWidth, fields }: Options): Promis
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
   ctx.drawImage(canvas, 0, 0);
-  // O canvas está em devicePixelRatio; a fonte dos campos acompanha.
+  // O canvas está no zoom e no devicePixelRatio da tela; a fonte dos campos acompanha.
   const ratio = canvas.width / (layoutWidth || canvas.width);
 
   ctx.textBaseline = "middle";

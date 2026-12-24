@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, MoveHorizontal, ZoomIn, ZoomOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { ToolDict } from "@/lib/tool-i18n";
 import { cn } from "@/lib/utils";
 import { MAX_SCALE, MIN_SCALE, clampScale } from "./zoom";
@@ -20,24 +21,19 @@ interface Props {
   className?: string;
 }
 
-/** Barra única de navegação + zoom, fixa no topo da área do PDF. */
+/** Barra única de navegação + zoom, acima da área do PDF. */
 export function ViewerToolbar(props: Props) {
   const { page, numPages, scale, onPageChange, onScaleChange, onFitWidth, labels } = props;
   const step = (delta: number) => onScaleChange(clampScale(+(scale + delta).toFixed(1)));
 
   return (
-    <div
-      className={cn(
-        "flex w-fit items-center gap-0.5 rounded-2xl border border-border bg-card/95 p-1 shadow-sm backdrop-blur",
-        props.className,
-      )}
-    >
+    <div className={cn("flex w-fit items-center gap-0.5", props.className)}>
       <ToolbarButton
         label={labels.prevPage}
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft />
       </ToolbarButton>
       <PageInput
         page={page}
@@ -50,7 +46,7 @@ export function ViewerToolbar(props: Props) {
         disabled={page >= numPages}
         onClick={() => onPageChange(page + 1)}
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight />
       </ToolbarButton>
 
       <span className="mx-1 h-5 w-px bg-border" aria-hidden />
@@ -60,7 +56,7 @@ export function ViewerToolbar(props: Props) {
         disabled={scale <= MIN_SCALE}
         onClick={() => step(-0.1)}
       >
-        <ZoomOut className="h-4 w-4" />
+        <ZoomOut />
       </ToolbarButton>
       <span
         className="min-w-[3.25rem] text-center font-mono text-xs tabular-nums"
@@ -69,10 +65,10 @@ export function ViewerToolbar(props: Props) {
         {Math.round(scale * 100)}%
       </span>
       <ToolbarButton label={labels.zoomIn} disabled={scale >= MAX_SCALE} onClick={() => step(0.1)}>
-        <ZoomIn className="h-4 w-4" />
+        <ZoomIn />
       </ToolbarButton>
       <ToolbarButton label={labels.fitWidth} onClick={onFitWidth}>
-        <MoveHorizontal className="h-4 w-4" />
+        <MoveHorizontal />
       </ToolbarButton>
     </div>
   );
@@ -87,16 +83,17 @@ interface ToolbarButtonProps {
 
 function ToolbarButton(props: ToolbarButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon-sm"
       onClick={props.onClick}
       disabled={props.disabled}
       aria-label={props.label}
       title={props.label}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink/80 transition hover:bg-secondary hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+      className="disabled:opacity-30"
     >
       {props.children}
-    </button>
+    </Button>
   );
 }
 
@@ -132,9 +129,9 @@ function PageInput(props: PageInputProps) {
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="h-7 w-10 rounded-md border border-border bg-secondary text-center outline-none focus:border-ink"
+        className="h-7 w-10 rounded-md border border-input bg-surface text-center outline-none focus:border-ink"
       />
-      <span className="text-ink/50">/ {numPages}</span>
+      <span className="text-muted-foreground">/ {numPages}</span>
     </div>
   );
 }

@@ -1,15 +1,6 @@
-export const TOOL_LOCALES = ["pt", "en", "es"] as const;
-export type ToolLocale = (typeof TOOL_LOCALES)[number];
-
-export const TOOL_LOCALE_LABEL: Record<ToolLocale, string> = {
-  pt: "Português",
-  en: "English",
-  es: "Español",
-};
+import type { Locale } from "@/lib/i18n";
 
 export interface ToolDict {
-  noPdf: string;
-  edit: string;
   editFields: string;
   fill: string;
   save: string;
@@ -46,7 +37,6 @@ export interface ToolDict {
   kbdDeselect: string;
   kbdNudge: string;
   kbdSave: string;
-  uploadPdf: string;
   tools: string;
   text: string;
   checkbox: string;
@@ -65,7 +55,6 @@ export interface ToolDict {
   type: string;
   page: string;
   removeField: string;
-  selectField: string;
   notes: string;
   notesPlaceholder: string;
   prevPage: string;
@@ -75,16 +64,27 @@ export interface ToolDict {
   emptyTitle: string;
   emptyDesc: string;
   selectPdf: string;
-  srTitle: string;
   bold: string;
   italic: string;
   list: string;
-  language: string;
+  mode: string;
+  backHome: string;
+  done: string;
+  undo: string;
+  panel: string;
+  close: string;
+  tapHint: string;
+  fieldRemoved: string;
+  fieldCount: (n: number) => string;
+  docDeleted: string;
+  resumeTitle: string;
+  resumeDoc: (n: string) => string;
+  otherFile: (n: string) => string;
+  otherFileHint: string;
+  localOnly: string;
 }
 
 const pt: ToolDict = {
-  noPdf: "Nenhum PDF carregado",
-  edit: "Editar",
   editFields: "Editar campos",
   fill: "Preencher",
   save: "Salvar",
@@ -94,7 +94,7 @@ const pt: ToolDict = {
   exportFilled: "Exportar PDF preenchido",
   exportTemplate: "Exportar com campos para preencher",
   exportPagePng: "Exportar página atual (PNG)",
-  exportRange: "Exportar range do PDF",
+  exportRange: "Exportar algumas páginas",
   pageStart: "Página inicial",
   pageEnd: "Página final",
   to: "até",
@@ -108,21 +108,20 @@ const pt: ToolDict = {
   export: "Exportar",
   changePdf: "Trocar PDF",
   dropHere: "Solte o PDF para abrir",
-  dropHint: "ou arraste um arquivo PDF para esta área",
+  dropHint: "ou solte o arquivo em qualquer lugar desta tela",
   notPdf: "Este arquivo não é um PDF",
   openFailed: "Não foi possível abrir este PDF",
   openFailedHint: "Ele pode estar danificado ou pedir senha.",
   fitWidth: "Ajustar à largura",
   currentPage: "Página atual",
   fieldsOnPage: "Campos nesta página",
-  noFieldsOnPage: "Nenhum campo nesta página ainda. Escolha uma ferramenta e arraste sobre o PDF.",
+  noFieldsOnPage: "Nenhum campo nesta página ainda.",
   emptyValue: "vazio",
   shortcuts: "Atalhos",
   kbdDelete: "remover campo",
   kbdDeselect: "desmarcar",
   kbdNudge: "mover 1px (⇧ 10px)",
   kbdSave: "salvar",
-  uploadPdf: "Carregar PDF",
   tools: "Ferramentas",
   text: "Texto",
   checkbox: "Caixa",
@@ -137,31 +136,41 @@ const pt: ToolDict = {
   label: "Rótulo",
   width: "Largura",
   height: "Altura",
-  fontSize: "Tamanho da fonte",
+  fontSize: "Fonte",
   type: "Tipo",
   page: "Página",
   removeField: "Remover campo",
-  selectField: "Selecione um campo no PDF.",
   notes: "Notas — pág.",
   notesPlaceholder: "Escreva suas anotações sobre esta página…",
   prevPage: "Página anterior",
   nextPage: "Próxima página",
   zoomOut: "Diminuir zoom",
   zoomIn: "Aumentar zoom",
-  emptyTitle: "Carregue um PDF para começar",
+  emptyTitle: "Abra um PDF para começar.",
   emptyDesc:
-    "Adicione campos arrastáveis, escreva anotações ao lado e exporte como PDF preenchido ou imagem.",
-  selectPdf: "Selecionar PDF",
-  srTitle: "Editor de Práticas em PDF",
+    "Desenhe campos sobre a página, escreva anotações e exporte o PDF preenchido ou como imagem.",
+  selectPdf: "Escolher PDF",
   bold: "Negrito",
   italic: "Itálico",
   list: "Lista",
-  language: "Idioma",
+  mode: "Modo",
+  backHome: "Grifo: voltar para a página inicial",
+  done: "Pronto",
+  undo: "Desfazer",
+  panel: "Painel",
+  close: "Fechar",
+  tapHint: "Toque no PDF para criar um campo. Arraste o campo para mudar de lugar.",
+  fieldRemoved: "Campo removido",
+  fieldCount: (n) => (n === 1 ? "1 campo" : `${n} campos`),
+  docDeleted: "Documento excluído",
+  resumeTitle: "Continuar de onde parou",
+  resumeDoc: (n) => `Escolher o arquivo ${n} para continuar`,
+  otherFile: (n) => `Este não é o arquivo ${n}`,
+  otherFileHint: "Abrimos o que você escolheu. Os campos salvos voltam quando o nome é o mesmo.",
+  localOnly: "O arquivo fica no seu navegador. Nada é enviado.",
 };
 
 const en: ToolDict = {
-  noPdf: "No PDF loaded",
-  edit: "Edit",
   editFields: "Edit fields",
   fill: "Fill",
   save: "Save",
@@ -171,7 +180,7 @@ const en: ToolDict = {
   exportFilled: "Export filled PDF",
   exportTemplate: "Export with fillable fields",
   exportPagePng: "Export current page (PNG)",
-  exportRange: "Export PDF range",
+  exportRange: "Export some pages",
   pageStart: "Start page",
   pageEnd: "End page",
   to: "to",
@@ -184,21 +193,20 @@ const en: ToolDict = {
   export: "Export",
   changePdf: "Change PDF",
   dropHere: "Drop the PDF to open it",
-  dropHint: "or drag a PDF file into this area",
+  dropHint: "or drop the file anywhere on this screen",
   notPdf: "This file is not a PDF",
   openFailed: "Could not open this PDF",
   openFailedHint: "It may be damaged or need a password.",
   fitWidth: "Fit to width",
   currentPage: "Current page",
   fieldsOnPage: "Fields on this page",
-  noFieldsOnPage: "No fields on this page yet. Pick a tool and drag over the PDF.",
+  noFieldsOnPage: "No fields on this page yet.",
   emptyValue: "empty",
   shortcuts: "Shortcuts",
   kbdDelete: "remove field",
   kbdDeselect: "deselect",
   kbdNudge: "nudge 1px (⇧ 10px)",
   kbdSave: "save",
-  uploadPdf: "Upload PDF",
   tools: "Tools",
   text: "Text",
   checkbox: "Checkbox",
@@ -213,30 +221,40 @@ const en: ToolDict = {
   label: "Label",
   width: "Width",
   height: "Height",
-  fontSize: "Font size",
+  fontSize: "Font",
   type: "Type",
   page: "Page",
   removeField: "Remove field",
-  selectField: "Select a field on the PDF.",
   notes: "Notes — p.",
   notesPlaceholder: "Write your notes about this page…",
   prevPage: "Previous page",
   nextPage: "Next page",
   zoomOut: "Zoom out",
   zoomIn: "Zoom in",
-  emptyTitle: "Upload a PDF to get started",
-  emptyDesc: "Add draggable fields, write notes beside them and export as a filled PDF or image.",
-  selectPdf: "Select PDF",
-  srTitle: "PDF Practice Editor",
+  emptyTitle: "Open a PDF to get started.",
+  emptyDesc: "Draw fields on the page, write notes and export the filled PDF or an image.",
+  selectPdf: "Choose PDF",
   bold: "Bold",
   italic: "Italic",
   list: "List",
-  language: "Language",
+  mode: "Mode",
+  backHome: "Grifo: back to the home page",
+  done: "Done",
+  undo: "Undo",
+  panel: "Panel",
+  close: "Close",
+  tapHint: "Tap the PDF to create a field. Drag the field to move it.",
+  fieldRemoved: "Field removed",
+  fieldCount: (n) => (n === 1 ? "1 field" : `${n} fields`),
+  docDeleted: "Document deleted",
+  resumeTitle: "Pick up where you left off",
+  resumeDoc: (n) => `Choose the file ${n} to continue`,
+  otherFile: (n) => `This is not the file ${n}`,
+  otherFileHint: "We opened the one you chose. Saved fields come back when the name is the same.",
+  localOnly: "The file stays in your browser. Nothing is uploaded.",
 };
 
 const es: ToolDict = {
-  noPdf: "Ningún PDF cargado",
-  edit: "Editar",
   editFields: "Editar campos",
   fill: "Rellenar",
   save: "Guardar",
@@ -246,7 +264,7 @@ const es: ToolDict = {
   exportFilled: "Exportar PDF rellenado",
   exportTemplate: "Exportar con campos rellenables",
   exportPagePng: "Exportar página actual (PNG)",
-  exportRange: "Exportar rango del PDF",
+  exportRange: "Exportar algunas páginas",
   pageStart: "Página inicial",
   pageEnd: "Página final",
   to: "a",
@@ -260,22 +278,20 @@ const es: ToolDict = {
   export: "Exportar",
   changePdf: "Cambiar PDF",
   dropHere: "Suelta el PDF para abrirlo",
-  dropHint: "o arrastra un archivo PDF a esta área",
+  dropHint: "o suelta el archivo en cualquier parte de esta pantalla",
   notPdf: "Este archivo no es un PDF",
   openFailed: "No se pudo abrir este PDF",
   openFailedHint: "Puede estar dañado o pedir contraseña.",
   fitWidth: "Ajustar al ancho",
   currentPage: "Página actual",
   fieldsOnPage: "Campos en esta página",
-  noFieldsOnPage:
-    "Aún no hay campos en esta página. Elige una herramienta y arrastra sobre el PDF.",
+  noFieldsOnPage: "Aún no hay campos en esta página.",
   emptyValue: "vacío",
   shortcuts: "Atajos",
   kbdDelete: "eliminar campo",
   kbdDeselect: "deseleccionar",
   kbdNudge: "mover 1px (⇧ 10px)",
   kbdSave: "guardar",
-  uploadPdf: "Cargar PDF",
   tools: "Herramientas",
   text: "Texto",
   checkbox: "Casilla",
@@ -290,33 +306,44 @@ const es: ToolDict = {
   label: "Etiqueta",
   width: "Ancho",
   height: "Alto",
-  fontSize: "Tamaño de fuente",
+  fontSize: "Fuente",
   type: "Tipo",
   page: "Página",
   removeField: "Eliminar campo",
-  selectField: "Selecciona un campo en el PDF.",
   notes: "Notas — pág.",
   notesPlaceholder: "Escribe tus notas sobre esta página…",
   prevPage: "Página anterior",
   nextPage: "Página siguiente",
   zoomOut: "Alejar",
   zoomIn: "Acercar",
-  emptyTitle: "Carga un PDF para empezar",
+  emptyTitle: "Abre un PDF para empezar.",
   emptyDesc:
-    "Añade campos arrastrables, escribe notas al lado y exporta como PDF rellenado o imagen.",
-  selectPdf: "Seleccionar PDF",
-  srTitle: "Editor de Prácticas en PDF",
+    "Dibuja campos sobre la página, escribe notas y exporta el PDF rellenado o una imagen.",
+  selectPdf: "Elegir PDF",
   bold: "Negrita",
   italic: "Cursiva",
   list: "Lista",
-  language: "Idioma",
+  mode: "Modo",
+  backHome: "Grifo: volver a la página de inicio",
+  done: "Listo",
+  undo: "Deshacer",
+  panel: "Panel",
+  close: "Cerrar",
+  tapHint: "Toca el PDF para crear un campo. Arrastra el campo para moverlo.",
+  fieldRemoved: "Campo eliminado",
+  fieldCount: (n) => (n === 1 ? "1 campo" : `${n} campos`),
+  docDeleted: "Documento eliminado",
+  resumeTitle: "Continuar donde lo dejaste",
+  resumeDoc: (n) => `Elegir el archivo ${n} para continuar`,
+  otherFile: (n) => `Este no es el archivo ${n}`,
+  otherFileHint:
+    "Abrimos el que elegiste. Los campos guardados vuelven cuando el nombre es el mismo.",
+  localOnly: "El archivo se queda en tu navegador. No se envía nada.",
 };
 
-export const TOOL_DICTS: Record<ToolLocale, ToolDict> = { pt, en, es };
+export const TOOL_DICTS: Record<Locale, ToolDict> = { pt, en, es };
 
-const STORAGE_KEY = "grifo:tool:locale";
-
-export function detectBrowserLocale(): ToolLocale {
+export function detectBrowserLocale(): Locale {
   if (typeof navigator === "undefined") return "pt";
   const langs = [navigator.language, ...(navigator.languages ?? [])];
   for (const raw of langs) {
@@ -325,20 +352,4 @@ export function detectBrowserLocale(): ToolLocale {
     if (code === "pt" || code === "en" || code === "es") return code;
   }
   return "pt";
-}
-
-export function loadStoredLocale(): ToolLocale | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const v = window.localStorage.getItem(STORAGE_KEY);
-    if (v === "pt" || v === "en" || v === "es") return v;
-  } catch {}
-  return null;
-}
-
-export function persistLocale(locale: ToolLocale) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, locale);
-  } catch {}
 }

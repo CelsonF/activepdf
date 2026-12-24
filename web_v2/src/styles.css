@@ -183,12 +183,40 @@
   }
 
   .text-highlight-mark {
+    margin-inline: -0.2em;
+    padding-inline: 0.2em;
     color: var(--color-highlight-foreground);
     background-color: var(--color-highlight);
-    box-shadow:
-      0.2em 0 0 var(--color-highlight),
-      -0.2em 0 0 var(--color-highlight);
+    /* Each line gets its own full stroke when the marked text wraps. */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
+}
+
+/* Same width and side margins for the header, every section and the footer. */
+@utility page-gutter {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+
+  @media (width >= 64rem) {
+    padding-inline: 3.5rem;
+  }
+}
+
+/* Small label above a heading or a panel. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1.5;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
 }
 
 /*

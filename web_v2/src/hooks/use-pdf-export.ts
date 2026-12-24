@@ -14,6 +14,7 @@ interface Options {
   notes: Readonly<Record<number, string>>;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   pageSizeRef: RefObject<{ w: number; h: number }>;
+  scale: number;
   labels: Pick<
     ToolDict,
     "page" | "notesTitle" | "exportFailed" | "exportRetry" | "exportProtected"
@@ -93,7 +94,7 @@ export function usePdfExport(options: Options) {
         if (!canvas) return;
         const image = await buildPageImage({
           canvas,
-          layoutWidth: options.pageSizeRef.current.w,
+          layoutWidth: options.pageSizeRef.current.w / options.scale,
           fields: fields.filter((field) => field.page === page),
         });
         downloadBlob(image, `${baseName}-pagina-${page}.png`);
