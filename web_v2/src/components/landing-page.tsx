@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { toast } from "sonner";
 import {
   ArrowRight,
   Upload,
@@ -17,6 +18,10 @@ import {
   Lock,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { PdfDropOverlay } from "@/components/pdf-drop-overlay";
+import { Toaster } from "@/components/ui/sonner";
+import { useOpenInEditor } from "@/hooks/use-open-in-editor";
+import { usePdfDrop } from "@/hooks/use-pdf-drop";
 import { getDict, localePath, type Locale } from "@/lib/i18n";
 import { PaperScene } from "@/components/landing/paper-scene";
 
@@ -26,12 +31,22 @@ const asRoute = (p: string) => p as never;
 
 export function LandingPage({ locale }: { locale: Locale }) {
   const t = getDict(locale);
+  const { isOpening, openInEditor } = useOpenInEditor();
+  // The whole page takes the file: the copy invites people to drop it anywhere.
+  const { isDragging, handlers } = usePdfDrop(
+    (file) => void openInEditor(file),
+    () => toast.error(t.drop.notPdf),
+  );
   useScrollReveals();
   return (
-    <div className="flex min-h-screen flex-col bg-background text-ink">
+    <div className="flex min-h-screen flex-col bg-background text-ink" {...handlers}>
+      <Toaster position="bottom-center" />
+      {(isDragging || isOpening) && (
+        <PdfDropOverlay className="fixed z-50" label={isOpening ? t.drop.opening : t.drop.here} />
+      )}
       <Nav locale={locale} t={t} />
       <main className="flex-1">
-        <Hero locale={locale} t={t} />
+        <Hero t={t} onPick={(file) => void openInEditor(file)} />
         <Differentiators t={t} />
         <Features t={t} />
         <Compare t={t} />
@@ -123,7 +138,7 @@ function Nav({ locale, t }: { locale: Locale; t: ReturnType<typeof getDict> }) {
   );
 }
 
-function Hero({ locale, t }: { locale: Locale; t: ReturnType<typeof getDict> }) {
+function Hero({ t, onPick }: { t: ReturnType<typeof getDict>; onPick: (file: File) => void }) {
   return (
     <section className="relative overflow-hidden px-8 pb-20 pt-12 md:px-14 md:pt-16">
       <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
@@ -140,12 +155,19 @@ function Hero({ locale, t }: { locale: Locale; t: ReturnType<typeof getDict> }) 
           <div className="hero-rise hero-rise-3">
             <p className="mt-10 max-w-xl text-lg text-ink/80">{t.hero.description}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                to="/tool"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-transform hover:scale-[1.02]"
-              >
+              <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-transform focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:scale-[1.02]">
                 <Upload className="h-5 w-5" /> {t.hero.ctaPrimary}
-              </Link>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onPick(file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
               <Link
                 to="/tool"
                 className="inline-flex items-center gap-2 rounded-xl border-2 border-ink bg-surface px-6 py-3.5 text-base font-semibold text-ink transition-transform hover:scale-[1.02]"

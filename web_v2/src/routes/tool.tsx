@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { PdfDropOverlay } from "@/components/pdf-drop-overlay";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExportMenu } from "@/components/tool/export-menu";
 import { FieldList } from "@/components/tool/field-list";
@@ -11,8 +13,10 @@ import { useEditorShortcuts } from "@/hooks/use-editor-shortcuts";
 import { usePdfDrop } from "@/hooks/use-pdf-drop";
 import { usePdfExport } from "@/hooks/use-pdf-export";
 import { BASE_URL } from "@/lib/i18n";
+import { loadPdfjs } from "@/lib/load-pdfjs";
 import { hasNoteText } from "@/lib/pdf-export/notes-html";
 import type { Field, FieldType } from "@/lib/pdf-export/types";
+import { hasPendingPdf, takePendingPdf } from "@/lib/pending-pdf";
 import { cn } from "@/lib/utils";
 import { ogImageMeta, ogImageUrl } from "@/lib/route-heads";
 import {
@@ -105,6 +109,7 @@ function ToolPage() {
   const [scale, setScale] = useState(1);
   const [mode, setMode] = useState<"edit" | "fill">("edit");
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [isArriving, setIsArriving] = useState(hasPendingPdf);
   const [tool, setTool] = useState<FieldType>("text");
   const [fields, setFields] = useState<Field[]>([]);
   const [notes, setNotes] = useState<Record<number, string>>({});
@@ -112,16 +117,13 @@ function ToolPage() {
   const [docList, setDocList] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [savedFlash, setSavedFlash] = useState(false);
-  const [locale, setLocale] = useState<ToolLocale>("pt");
+  // Browser-only route (ssr: false), so the language can be read right away.
+  const [locale, setLocale] = useState<ToolLocale>(
+    () => loadStoredLocale() ?? detectBrowserLocale(),
+  );
   const [showLangMenu, setShowLangMenu] = useState(false);
   const langMenuRef = useRef<HTMLDivElement | null>(null);
   const t = TOOL_DICTS[locale];
-
-  // Detect/load locale on mount
-  useEffect(() => {
-    const stored = loadStoredLocale();
-    setLocale(stored ?? detectBrowserLocale());
-  }, []);
 
   const changeLocale = (l: ToolLocale) => {
     setLocale(l);
@@ -163,16 +165,10 @@ function ToolPage() {
     setDocList(Object.keys(loadStore()));
   }, []);
 
-  // Set pdfjs worker
+  // Fetch pdf.js ahead of time, so the first file opens faster. If this fails,
+  // opening the file tries again and shows the error.
   useEffect(() => {
-    (async () => {
-      const pdfjs = await import("pdfjs-dist");
-      // @ts-ignore
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-        "pdfjs-dist/build/pdf.worker.min.mjs",
-        import.meta.url,
-      ).toString();
-    })();
+    loadPdfjs().catch(() => undefined);
   }, []);
 
   const mainRef = useRef<HTMLElement | null>(null);
@@ -196,12 +192,11 @@ function ToolPage() {
     if (fit) setScale(fit);
   };
 
-  // Open file
-  const onFile = async (file: File) => {
+  const loadPdf = async (file: File) => {
     const buf = new Uint8Array(await file.arrayBuffer());
     // Load the document before touching state, so the render effect never
     // runs against the previous PDF (or with numPages = 0).
-    const pdfjs = await import("pdfjs-dist");
+    const pdfjs = await loadPdfjs();
     const doc = await pdfjs.getDocument({ data: buf.slice(0) }).promise;
     pdfDocRef.current = doc;
     // Open at "fit to width" (capped so wide screens don't get a giant page).
@@ -225,7 +220,26 @@ function ToolPage() {
     }
   };
 
-  const { isDragging, handlers: dropHandlers } = usePdfDrop((file) => void onFile(file));
+  // Open file. A damaged or locked one leaves the current document as it is.
+  const onFile = async (file: File) => {
+    try {
+      await loadPdf(file);
+    } catch {
+      toast.error(t.openFailed, { description: t.openFailedHint });
+    }
+  };
+
+  // A PDF chosen on the landing page is already waiting when the editor opens.
+  useEffect(() => {
+    const file = takePendingPdf();
+    if (file) void onFile(file).finally(() => setIsArriving(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on arrival
+  }, []);
+
+  const { isDragging, handlers: dropHandlers } = usePdfDrop(
+    (file) => void onFile(file),
+    () => toast.error(t.notPdf),
+  );
 
   // Render page
   useEffect(() => {
@@ -530,7 +544,7 @@ function ToolPage() {
         className="relative flex flex-1 flex-col lg:flex-row lg:overflow-hidden"
         {...dropHandlers}
       >
-        {isDragging && <DropOverlay label={t.dropHere} />}
+        {isDragging && <PdfDropOverlay label={t.dropHere} />}
         {/* Left sidebar */}
         <aside className="order-2 flex w-full shrink-0 flex-col border-b border-border bg-card lg:order-1 lg:w-64 lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="border-b border-border p-5">
@@ -667,7 +681,11 @@ function ToolPage() {
           ref={mainRef}
           className="order-1 min-h-[60vh] flex-1 overflow-auto bg-muted p-3 sm:p-6 lg:order-2 lg:min-h-0"
         >
-          {!pdfBytes ? (
+          {!pdfBytes && isArriving ? (
+            <div className="mx-auto aspect-[210/297] w-full max-w-3xl overflow-hidden rounded-2xl shadow-xl ring-1 ring-ink/10">
+              <PdfSkeleton />
+            </div>
+          ) : !pdfBytes ? (
             <EmptyState onPick={onFile} t={t} />
           ) : (
             <>
@@ -1117,21 +1135,6 @@ function EmptyState({
         <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
           {t.dropHint}
         </p>
-      </div>
-    </div>
-  );
-}
-
-function DropOverlay({ label }: { label: string }) {
-  return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-primary/10 p-6 backdrop-blur-[2px]">
-      <div className="flex h-full w-full items-center justify-center rounded-3xl border-2 border-dashed border-primary">
-        <div className="flex items-center gap-3 rounded-2xl bg-card px-5 py-4 shadow-xl">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Upload className="h-5 w-5" />
-          </span>
-          <span className="font-display text-lg text-ink">{label}</span>
-        </div>
       </div>
     </div>
   );

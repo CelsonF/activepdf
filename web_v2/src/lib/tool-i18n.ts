@@ -33,6 +33,9 @@ export interface ToolDict {
   changePdf: string;
   dropHere: string;
   dropHint: string;
+  notPdf: string;
+  openFailed: string;
+  openFailedHint: string;
   fitWidth: string;
   currentPage: string;
   fieldsOnPage: string;
@@ -106,6 +109,9 @@ const pt: ToolDict = {
   changePdf: "Trocar PDF",
   dropHere: "Solte o PDF para abrir",
   dropHint: "ou arraste um arquivo PDF para esta área",
+  notPdf: "Este arquivo não é um PDF",
+  openFailed: "Não foi possível abrir este PDF",
+  openFailedHint: "Ele pode estar danificado ou pedir senha.",
   fitWidth: "Ajustar à largura",
   currentPage: "Página atual",
   fieldsOnPage: "Campos nesta página",
@@ -179,6 +185,9 @@ const en: ToolDict = {
   changePdf: "Change PDF",
   dropHere: "Drop the PDF to open it",
   dropHint: "or drag a PDF file into this area",
+  notPdf: "This file is not a PDF",
+  openFailed: "Could not open this PDF",
+  openFailedHint: "It may be damaged or need a password.",
   fitWidth: "Fit to width",
   currentPage: "Current page",
   fieldsOnPage: "Fields on this page",
@@ -252,6 +261,9 @@ const es: ToolDict = {
   changePdf: "Cambiar PDF",
   dropHere: "Suelta el PDF para abrirlo",
   dropHint: "o arrastra un archivo PDF a esta área",
+  notPdf: "Este archivo no es un PDF",
+  openFailed: "No se pudo abrir este PDF",
+  openFailedHint: "Puede estar dañado o pedir contraseña.",
   fitWidth: "Ajustar al ancho",
   currentPage: "Página actual",
   fieldsOnPage: "Campos en esta página",

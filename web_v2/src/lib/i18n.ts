@@ -64,6 +64,7 @@ export interface Dict {
     playAnimation: string;
     sheets: readonly HeroSheet[];
   };
+  drop: { here: string; opening: string; notPdf: string };
   features: {
     eyebrow: string;
     heading: string;
@@ -178,6 +179,11 @@ const pt: Dict = {
         correct: 0,
       },
     ],
+  },
+  drop: {
+    here: "Solte o PDF para abrir",
+    opening: "Abrindo o editor…",
+    notPdf: "Este arquivo não é um PDF",
   },
   features: {
     eyebrow: "Como funciona",
@@ -312,6 +318,11 @@ const en: Dict = {
       },
     ],
   },
+  drop: {
+    here: "Drop the PDF to open it",
+    opening: "Opening the editor…",
+    notPdf: "This file is not a PDF",
+  },
   features: {
     eyebrow: "How it works",
     heading: "Three steps. Zero friction.",
@@ -444,6 +455,11 @@ const es: Dict = {
         correct: 0,
       },
     ],
+  },
+  drop: {
+    here: "Suelta el PDF para abrirlo",
+    opening: "Abriendo el editor…",
+    notPdf: "Este archivo no es un PDF",
   },
   features: {
     eyebrow: "Cómo funciona",

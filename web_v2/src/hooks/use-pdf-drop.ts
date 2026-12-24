@@ -10,9 +10,10 @@ function hasFiles(e: React.DragEvent): boolean {
 
 /**
  * Arrastar e soltar um PDF sobre uma área. Retorna `isDragging` para o overlay
- * e os handlers para espalhar no elemento alvo.
+ * e os handlers para espalhar no elemento alvo. `onReject` avisa quando nada do
+ * que foi solto é PDF.
  */
-export function usePdfDrop(onFile: (file: File) => void) {
+export function usePdfDrop(onFile: (file: File) => void, onReject: () => void) {
   const [isDragging, setIsDragging] = useState(false);
   const depth = useRef(0);
 
@@ -40,6 +41,7 @@ export function usePdfDrop(onFile: (file: File) => void) {
       setIsDragging(false);
       const file = Array.from(e.dataTransfer.files).find(isPdf);
       if (file) onFile(file);
+      else onReject();
     },
   };
 
