@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import {
   ArrowRight,
   Upload,
@@ -26,7 +26,7 @@ const asRoute = (p: string) => p as never;
 
 export function LandingPage({ locale }: { locale: Locale }) {
   const t = getDict(locale);
-  useGsapReveals();
+  useScrollReveals();
   return (
     <div className="flex min-h-screen flex-col bg-background text-ink">
       <Nav locale={locale} t={t} />
@@ -43,46 +43,42 @@ export function LandingPage({ locale }: { locale: Locale }) {
   );
 }
 
-function useGsapReveals() {
+/** Sections rise into place as they are scrolled to; each group cascades on its own. */
+function useScrollReveals() {
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let cancelled = false;
     let cleanup: (() => void) | undefined;
     (async () => {
-      const gsapMod = await import("gsap");
-      const stMod = await import("gsap/ScrollTrigger");
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
       if (cancelled) return;
-      const gsap = gsapMod.default ?? gsapMod;
-      const ScrollTrigger = stMod.ScrollTrigger ?? stMod.default;
       gsap.registerPlugin(ScrollTrigger);
 
       const ctx = gsap.context(() => {
-        gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-          gsap.from(el, {
-            y: 36,
-            opacity: 0,
-            duration: 0.9,
-            ease: "power3.out",
-            scrollTrigger: { trigger: el, start: "top 85%", once: true },
-          });
-        });
-
-        gsap.utils.toArray<HTMLElement>("[data-stagger] > *").forEach((el, i) => {
-          gsap.from(el, {
+        const reveal = (targets: Element | Element[], trigger: Element, stagger = 0) =>
+          gsap.from(targets, {
             y: 28,
             opacity: 0,
             duration: 0.7,
-            delay: i * 0.06,
-            ease: "power2.out",
-            scrollTrigger: { trigger: el, start: "top 90%", once: true },
+            stagger,
+            ease: "power3.out",
+            // Leave no inline transform behind, so hover effects keep working.
+            clearProps: "transform,opacity",
+            scrollTrigger: { trigger, start: "top 85%", once: true },
           });
-        });
-
-        const hero = document.querySelector<HTMLElement>("[data-hero-title]");
-        if (hero) {
-          gsap.from(hero, { y: 60, opacity: 0, duration: 1, ease: "power3.out" });
-        }
+        const below = (el: Element) => el.getBoundingClientRect().top > window.innerHeight * 0.85;
+        gsap.utils
+          .toArray<HTMLElement>("[data-reveal]")
+          .filter(below)
+          .forEach((el) => reveal(el, el));
+        gsap.utils
+          .toArray<HTMLElement>("[data-stagger]")
+          .filter(below)
+          .forEach((group) => reveal(Array.from(group.children), group, 0.09));
       });
-
       cleanup = () => ctx.revert();
     })();
     return () => {
@@ -130,36 +126,62 @@ function Nav({ locale, t }: { locale: Locale; t: ReturnType<typeof getDict> }) {
 function Hero({ locale, t }: { locale: Locale; t: ReturnType<typeof getDict> }) {
   return (
     <section className="relative overflow-hidden px-8 pb-20 pt-12 md:px-14 md:pt-16">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-ink/35 via-ink/10 to-transparent" />
-      <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <div data-hero-title>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink/70">{t.hero.eyebrow}</p>
+      <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <p className="hero-rise font-mono text-xs uppercase tracking-[0.2em] text-ink/70">
+            {t.hero.eyebrow}
+          </p>
           <h1 className="font-display mt-8 text-[clamp(2.6rem,7vw,6rem)] text-ink">
-            {t.hero.titleLine1}<br />
-            {t.hero.titleLine2} <span className="text-highlight-mark">{t.hero.titleHighlight}</span>
+            <span className="hero-rise hero-rise-1 block text-balance">{t.hero.titleLine1}</span>
+            <span className="hero-rise hero-rise-2 block">
+              {t.hero.titleLine2} <HeroHighlight>{t.hero.titleHighlight}</HeroHighlight>
+            </span>
           </h1>
-          <p className="mt-8 max-w-xl text-lg text-ink/80">{t.hero.description}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/tool" className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-transform hover:scale-[1.02]">
-              <Upload className="h-5 w-5" /> {t.hero.ctaPrimary}
-            </Link>
-            <Link to="/tool" className="inline-flex items-center gap-2 rounded-xl border-2 border-ink bg-surface px-6 py-3.5 text-base font-semibold text-ink transition-transform hover:scale-[1.02]">
-              {t.hero.ctaSecondary} <ArrowRight className="h-4 w-4" />
-            </Link>
+          <div className="hero-rise hero-rise-3">
+            <p className="mt-10 max-w-xl text-lg text-ink/80">{t.hero.description}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to="/tool"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-transform hover:scale-[1.02]"
+              >
+                <Upload className="h-5 w-5" /> {t.hero.ctaPrimary}
+              </Link>
+              <Link
+                to="/tool"
+                className="inline-flex items-center gap-2 rounded-xl border-2 border-ink bg-surface px-6 py-3.5 text-base font-semibold text-ink transition-transform hover:scale-[1.02]"
+              >
+                {t.hero.ctaSecondary} <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm text-foreground/80">
+              {t.hero.bullets.map((b) => (
+                <li key={b} className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-pen-green" /> {b}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm text-foreground/80">
-            {t.hero.bullets.map((b) => (
-              <li key={b} className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4" style={{ color: "var(--color-pen-green)" }} /> {b}
-              </li>
-            ))}
-          </ul>
         </div>
-        <div className="relative h-[360px] w-full md:h-[460px] lg:h-[520px]">
-          <PaperScene />
+        <div className="relative h-[400px] w-full md:h-[480px] lg:h-[560px]">
+          <PaperScene labels={t.hero} />
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The brand's highlighter stroke: it starts on the hero's key word and runs off
+ * the right edge of the screen, passing behind the worksheets.
+ */
+function HeroHighlight({ children }: { children: string }) {
+  return (
+    <span className="relative mt-[0.14em] inline-block whitespace-nowrap">
+      {children}
+      <span aria-hidden className="hero-stroke">
+        {children}
+      </span>
+    </span>
   );
 }
 

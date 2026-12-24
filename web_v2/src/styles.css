@@ -185,6 +185,60 @@
   .text-highlight-mark {
     color: var(--color-highlight-foreground);
     background-color: var(--color-highlight);
-    box-shadow: 0.2em 0 0 var(--color-highlight), -0.2em 0 0 var(--color-highlight);
+    box-shadow:
+      0.2em 0 0 var(--color-highlight),
+      -0.2em 0 0 var(--color-highlight);
+  }
+}
+
+/*
+ * Landing hero. Plain CSS so it starts with the first paint, before any script
+ * loads; with reduced motion everything is simply in its final place.
+ */
+@utility hero-stroke {
+  position: absolute;
+  inset-block: 0 -0.14em;
+  left: -0.2em;
+  width: 100vw;
+  padding-left: 0.2em;
+  color: var(--color-highlight-foreground);
+  background-color: var(--color-highlight);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hero-stroke 1.1s cubic-bezier(0.65, 0, 0.2, 1) 0.45s backwards;
+  }
+}
+
+@utility hero-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hero-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+
+@utility hero-rise-1 {
+  animation-delay: 0.05s;
+}
+
+@utility hero-rise-2 {
+  animation-delay: 0.12s;
+}
+
+@utility hero-rise-3 {
+  animation-delay: 0.22s;
+}
+
+@keyframes hero-stroke {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
   }
 }
